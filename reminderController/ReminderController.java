@@ -14,7 +14,7 @@ import reminderAPI.IReminderModel;
 import reminderAPI.IReminderView;
 
 public class ReminderController<M extends Observable & IReminderModel,
-                                V extends Observer & IReminderView>
+                                V extends IReminderView>
         implements IReminderController
 {
     // Utility enumerations
