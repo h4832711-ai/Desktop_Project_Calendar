@@ -21,7 +21,7 @@ public class ModelTest {
         Path file = dir.resolve("test.ser");
         try {
             m.setFileName(file.toString());
-            // Update: Verify Model-level input validation (R).
+            // Update: Verify Model-level input validation.
             boolean rejected = false;
             try { m.setReminder(d, "   "); }
             catch (IllegalArgumentException e) { rejected = true; }
@@ -38,7 +38,7 @@ public class ModelTest {
             int before = notifications[0];
             check(m.readCalendarFromDatabase(file.toFile()) && m.isImportant(d) && m.getReminderCount() == 1 && notifications[0] == before + 1, "Import/persistence/observer");
             check(m.getFileName().equals(file.toAbsolutePath().toString()), "Import path");
-            // Update: Verify chronological export and important status (G).
+            // Update: Verify chronological export and important status.
             Date earlier = new Date(1, 1, 2026);
             m.setReminder(earlier, "Earlier reminder");
             m.exportRemindersToTXT();
