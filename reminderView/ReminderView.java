@@ -39,7 +39,7 @@ import reminderAPI.IReminderView;
 
 // Observer Pattern - Student 2
 // The View receives notifications when the Model changes.
-public class ReminderView extends JFrame implements IReminderView, Observer
+public class ReminderView extends JFrame implements IReminderView
 {
     private static final long serialVersionUID = 2526677148315437465L;
 
