@@ -5,6 +5,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.ItemEvent;
 import java.awt.event.ItemListener;
+import java.io.File;
 import java.io.IOException;
 import java.util.Observable;
 import java.util.Observer;
@@ -34,6 +35,8 @@ public class ReminderController<M extends Observable & IReminderModel,
         this.view = view;
 
         // Register view as an observer of the model
+        // Observer Pattern - Student 2
+        // Registers the View to receive automatic Model updates.
         model.addObserver(view);
 
         // Register event handlers for view
@@ -91,6 +94,7 @@ public class ReminderController<M extends Observable & IReminderModel,
     }
 
     // Handler for writing reminders to database file
+    // Update: Added input validation to prevent saving empty reminders.
     private class SaveHandler implements ActionListener
     {
         @Override
@@ -99,8 +103,21 @@ public class ReminderController<M extends Observable & IReminderModel,
             String modelFileName = model.getFileName();
             String inputFileName = view.getInputFileName();
 
+            // Update: Validate reminder text before saving.
+            String reminderText = view.getInputText();
+
+            if (reminderText == null ||
+                reminderText.trim().isEmpty())
+            {
+                view.displayErrorMessage(
+                    "Error: Cannot save an empty reminder!"
+                );
+
+                return;
+            }
+
             if (inputFileName == null ||
-                inputFileName.length() == 0)
+                inputFileName.trim().isEmpty())
             {
                 view.displayErrorMessage(
                     "Error: Cannot save to a file with no name"
@@ -114,15 +131,16 @@ public class ReminderController<M extends Observable & IReminderModel,
                 }
 
                 // Save reminder in the model
+                // Update: Save the previously validated reminder text.
                 model.setReminder(
                     view.getInputDate(),
-                    view.getInputText()
+                    reminderText
                 );
 
                 // Update reminder count - Student 1
-                view.setReminderCount(
-                    model.getReminderCount()
-                );
+                // Observer Pattern - Student 2
+                // Update: The Observer Pattern now refreshes
+                // the reminder count automatically after saving.
 
                 try
                 {
@@ -147,28 +165,40 @@ public class ReminderController<M extends Observable & IReminderModel,
     }
 
     // Handler for loading data from database file
+    // Update: Added detailed error reporting to diagnose import failures.
+    // Update: Coordinate file selection and loading using strict MVC.
     private class ImportHandler implements ActionListener
     {
         @Override
         public void actionPerformed(ActionEvent event)
         {
+            // Update: Request file selection from the View.
+            File selectedFile = view.chooseImportFile();
+
+            // Update: Cancel the operation if no file is selected.
+            if (selectedFile == null)
+            {
+                return;
+            }
+
             try
             {
-                if (model.readCalendarFromDatabase())
+                // Update: Pass the selected file to the Model.
+                if (model.readCalendarFromDatabase(selectedFile))
                 {
                     view.setReminderInputText(
                         model.getReminder(view.getInputDate())
                     );
 
                     // Update reminder count after import
-                    view.setReminderCount(
-                        model.getReminderCount()
-                    );
+                    // Observer Pattern - Student 2
+                    // Update: Count is now refreshed automatically
+                    // through the Observer Pattern.
 
                     view.setStatusBar(
                         String.format(
                             "File %s imported successfully",
-                            model.getFileName()
+                            selectedFile.getName()
                         )
                     );
                 }
@@ -181,12 +211,19 @@ public class ReminderController<M extends Observable & IReminderModel,
             }
             catch (IOException e)
             {
+                // Update: Print the actual exception in the terminal
+                // and display its message to diagnose the import error.
+                e.printStackTrace();
+
                 view.displayErrorMessage(
-                    "Error: Could not open file"
+                    "Error: Could not open file\n" +
+                    e.getMessage()
                 );
             }
             finally
             {
+                // Update: Keep the complete imported file path
+                // so future changes are saved to the correct file.
                 view.setInputFileName(
                     model.getFileName()
                 );
@@ -224,29 +261,57 @@ public class ReminderController<M extends Observable & IReminderModel,
     }
 
     // Important Reminder - Student 3
+    // Update: Validate reminder existence and save important status immediately.
     private class ImportantHandler implements ActionListener
     {
         @Override
         public void actionPerformed(ActionEvent event)
         {
+            // Update: Retrieve the selected date once.
+            date.Date selectedDate = view.getInputDate();
+
+            // Update: Prevent marking a nonexistent reminder as important.
+            if (model.getReminder(selectedDate) == null)
+            {
+                view.displayErrorMessage(
+                    "No reminder found for the selected date!"
+                );
+
+                return;
+            }
+
             boolean newStatus =
-                !model.isImportant(view.getInputDate());
+                !model.isImportant(selectedDate);
 
             model.setImportant(
-                view.getInputDate(),
+                selectedDate,
                 newStatus
             );
 
-            if (newStatus)
+            // Update: Persist the important status immediately.
+            try
             {
-                view.setStatusBar(
-                    "Reminder marked as important!"
-                );
+                model.WriteCalendarToDatabase();
+
+                if (newStatus)
+                {
+                    view.setStatusBar(
+                        "Reminder marked as important!"
+                    );
+                }
+                else
+                {
+                    view.setStatusBar(
+                        "Reminder is no longer important!"
+                    );
+                }
             }
-            else
+            catch (IOException e)
             {
-                view.setStatusBar(
-                    "Reminder is no longer important!"
+                // Update: Restore the previous in-memory status if saving fails (R/G).
+                model.setImportant(selectedDate, !newStatus);
+                view.displayErrorMessage(
+                    "Important status was not saved. Previous status restored in memory!"
                 );
             }
         }
@@ -287,9 +352,9 @@ public class ReminderController<M extends Observable & IReminderModel,
                 view.setReminderInputText(null);
 
                 // Update reminder count
-                view.setReminderCount(
-                    model.getReminderCount()
-                );
+                // Observer Pattern - Student 2
+                // Update: The Observer Pattern now refreshes
+                // the reminder count automatically after deletion.
 
                 try
                 {
@@ -325,7 +390,7 @@ public class ReminderController<M extends Observable & IReminderModel,
             String newFileName = view.getInputFileName();
 
             if (newFileName != null &&
-                newFileName.length() != 0)
+                !newFileName.trim().isEmpty())
             {
                 model.setFileName(newFileName);
 
@@ -351,6 +416,7 @@ public class ReminderController<M extends Observable & IReminderModel,
     }
 
     // Handler for date combo boxes
+    // Update: Prevent invalid dates when changing the month or year.
     private class comboBoxListener implements ItemListener
     {
         private comboBoxType changedComboBox;
@@ -364,13 +430,18 @@ public class ReminderController<M extends Observable & IReminderModel,
         public void itemStateChanged(ItemEvent event)
         {
             // Adjust day list and clear old text
+            // Update: Use a valid temporary date before refreshing the day list.
             if (event.getStateChange() == ItemEvent.SELECTED)
             {
                 if (this.changedComboBox != comboBoxType.DAY)
                 {
                     view.setDayList(
                         model.getValidDays(
-                            view.getInputDate()
+                            new date.Date(
+                                1,
+                                view.getInputMonth(),
+                                view.getInputYear()
+                            )
                         )
                     );
                 }
@@ -398,6 +469,7 @@ public class ReminderController<M extends Observable & IReminderModel,
                 view.displayErrorMessage(
                     "Please enter a keyword to search."
                 );
+
                 return;
             }
 

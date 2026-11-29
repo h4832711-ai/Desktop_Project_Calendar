@@ -1,9 +1,9 @@
-
 package reminderAPI;
 
 import date.Date;
 import java.awt.event.ActionListener;
 import java.awt.event.ItemListener;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Hashtable;
 import java.util.Observer;
@@ -41,6 +41,10 @@ public interface IReminderView extends Observer
     // GUI general operations:
     public void displayErrorMessage(String message);
     public void initGui();
+
+    // Update: Move file selection to the View to maintain strict MVC.
+    // Returns the selected file or null if the user cancels.
+    public File chooseImportFile();
 
     // Event listeners registration interface:
     public void addDayListener(ItemListener dayItemListener);

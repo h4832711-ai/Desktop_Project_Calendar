@@ -13,13 +13,18 @@ import java.util.Arrays;
 import java.util.Hashtable;
 import java.util.Observable;
 
-import javax.swing.JFileChooser;
+// Update: Used to sort reminders before exporting.
+import java.util.Collections;
+
+// Update: JFileChooser is now handled by the View.
 
 import date.Date;
 import reminderAPI.IReminderModel;
 
 import java.io.PrintWriter;
 
+// Observer Pattern - Student 2
+// The Model acts as the Observable subject.
 public class ReminderModel extends Observable
         implements IReminderModel, Serializable
 {
@@ -62,7 +67,6 @@ public class ReminderModel extends Observable
         return calendar.size();
     }
 
-    
     // FR-03: Search Reminders - Student 2
     // Searches all reminder texts using a keyword.
     // The search is case-insensitive and returns matching reminders.
@@ -76,14 +80,16 @@ public class ReminderModel extends Observable
             return results;
         }
 
-        String searchText = keyword.trim().toLowerCase(java.util.Locale.ROOT);
+        String searchText =
+            keyword.trim().toLowerCase(java.util.Locale.ROOT);
 
         for (Date date : calendar.keySet())
         {
             String reminder = calendar.get(date);
 
             if (reminder != null &&
-                reminder.toLowerCase(java.util.Locale.ROOT).contains(searchText))
+                reminder.toLowerCase(java.util.Locale.ROOT)
+                        .contains(searchText))
             {
                 results.put(date, reminder);
             }
@@ -93,17 +99,19 @@ public class ReminderModel extends Observable
     }
 
     // FR-04: View All Reminders - Student 2
-// Returns a copy of all saved reminders.
-// Protects the original calendar from external modifications.
-@Override
-public Hashtable<Date, String> getAllReminders()
-{
-    return new Hashtable<Date, String>(calendar);
-}
+    // Returns a copy of all saved reminders.
+    // Protects the original calendar from external modifications.
+    @Override
+    public Hashtable<Date, String> getAllReminders()
+    {
+        return new Hashtable<Date, String>(calendar);
+    }
 
+    // Update: Return a defensive copy to prevent representation exposure.
+    @Override
     public Hashtable<Date, String> getCalendar()
     {
-        return calendar;
+        return new Hashtable<Date, String>(calendar);
     }
 
     @Override
@@ -126,16 +134,42 @@ public Hashtable<Date, String> getAllReminders()
     @Override
     public void setReminder(Date date, String text)
     {
+        // Update: Validate Model inputs.
+        if (date == null || text == null || text.trim().isEmpty())
+        {
+            throw new IllegalArgumentException(
+                "Reminder date and text must not be empty."
+            );
+        }
+
         calendar.put(date, text);
 
         setChanged();
         notifyObservers();
     }
 
+    // Update: Copy incoming data to protect the internal representation.
+    @Override
     public void setCalendar(
             Hashtable<Date, String> databaseCalendar)
     {
-        this.calendar = databaseCalendar;
+        if (databaseCalendar == null)
+        {
+            throw new IllegalArgumentException(
+                "Calendar cannot be null."
+            );
+        }
+
+        this.calendar =
+            new Hashtable<Date, String>(databaseCalendar);
+
+        // Update: Remove important statuses for nonexistent reminders.
+        importantReminders.keySet().retainAll(calendar.keySet());
+
+        // Update: Notify observers after replacing calendar data.
+        // Observer Pattern - Student 2
+        setChanged();
+        notifyObservers();
     }
 
     @Override
@@ -159,9 +193,9 @@ public Hashtable<Date, String> getAllReminders()
         calendar.remove(date);
         importantReminders.remove(date);
 
+        // Observer Pattern: Notify the View after deleting a reminder.
         setChanged();
         notifyObservers();
-
         return true;
     }
 
@@ -171,6 +205,7 @@ public Hashtable<Date, String> getAllReminders()
         if (date != null && calendar.containsKey(date))
         {
             importantReminders.put(date, important);
+           // Observer Pattern: Notify the View when importance changes.
             setChanged();
             notifyObservers();
         }
@@ -205,18 +240,9 @@ public Hashtable<Date, String> getAllReminders()
     public ArrayList<String> getMonths()
     {
         String[] monthsArray = {
-            "January",
-            "February",
-            "March",
-            "April",
-            "May",
-            "June",
-            "July",
-            "August",
-            "September",
-            "October",
-            "November",
-            "December"
+            "January", "February", "March", "April",
+            "May", "June", "July", "August",
+            "September", "October", "November", "December"
         };
 
         return new ArrayList<String>(
@@ -261,41 +287,55 @@ public Hashtable<Date, String> getAllReminders()
         }
     }
 
+    // Update: Export reminders in chronological order.
     @Override
     public void exportRemindersToTXT() throws IOException
     {
         try (PrintWriter writer = new PrintWriter(
                 Files.newBufferedWriter(Paths.get("Reminders.txt"))))
         {
-            for (Date date : calendar.keySet())
+            // Update: Sort reminder dates before exporting.
+            ArrayList<Date> sortedDates =
+                new ArrayList<>(calendar.keySet());
+
+            Collections.sort(sortedDates);
+
+            for (Date date : sortedDates)
             {
                 writer.println("Date: " + date);
                 writer.println("Reminder: " + calendar.get(date));
                 writer.println("Important: " + isImportant(date));
                 writer.println("--------------------------------");
             }
+
+            // Update: Detect errors occurring during text export.
+            if (writer.checkError())
+            {
+                throw new IOException("Failed to write reminders.");
+            }
         }
     }
 
     // Import reminders from database file
+    // Update: Receive the selected file from the Controller
+    // instead of opening a GUI dialog inside the Model.
     @Override
-    @SuppressWarnings("unchecked")
-    public boolean readCalendarFromDatabase()
+    public boolean readCalendarFromDatabase(File inputFile)
             throws IOException, ClassNotFoundException
     {
-        JFileChooser fileChooser = new JFileChooser();
-
-        fileChooser.setFileSelectionMode(
-            JFileChooser.FILES_ONLY
-        );
-
-        if (fileChooser.showOpenDialog(null)
-                != JFileChooser.APPROVE_OPTION)
+        // Update: Validate the selected file.
+        if (inputFile == null)
         {
             return false;
         }
 
-        File inputFile = fileChooser.getSelectedFile();
+        // Update: Load data into temporary variables before
+        // replacing the current calendar.
+        Hashtable<Date, String> loadedCalendar =
+            new Hashtable<Date, String>();
+
+        Hashtable<Date, Boolean> loadedImportant =
+            new Hashtable<Date, Boolean>();
 
         try (ObjectInputStream inputStream =
                 new ObjectInputStream(
@@ -311,7 +351,33 @@ public Hashtable<Date, String> getAllReminders()
                 );
             }
 
-            this.calendar = (Hashtable<Date, String>) data;
+            // Update: Validate reminder keys and values before importing.
+            Hashtable<?, ?> reminderData = (Hashtable<?, ?>) data;
+
+            for (Object key : reminderData.keySet())
+            {
+                Object value = reminderData.get(key);
+
+                if (!(key instanceof Date) ||
+                    !(value instanceof String))
+                {
+                    throw new IOException("Invalid reminder data.");
+                }
+
+                // Update: Recheck the Date RI after deserialization.
+                Date importedDate = (Date) key;
+                try
+                {
+                    new Date(importedDate.getDay(), importedDate.getMonth(),
+                             importedDate.getYear());
+                }
+                catch (IllegalArgumentException | java.time.DateTimeException e)
+                {
+                    throw new IOException("Invalid imported date.", e);
+                }
+
+                loadedCalendar.put(importedDate, (String) value);
+            }
 
             // Read Important status
             try
@@ -320,28 +386,59 @@ public Hashtable<Date, String> getAllReminders()
 
                 if (importantData instanceof Hashtable)
                 {
-                    this.importantReminders =
-                        (Hashtable<Date, Boolean>) importantData;
+                    // Update: Validate imported important statuses.
+                    Hashtable<?, ?> statusData =
+                        (Hashtable<?, ?>) importantData;
+
+                    for (Object key : statusData.keySet())
+                    {
+                        Object value = statusData.get(key);
+
+                        if (!(key instanceof Date) ||
+                            !(value instanceof Boolean))
+                        {
+                            throw new IOException(
+                                "Invalid important status data."
+                            );
+                        }
+
+                        loadedImportant.put(
+                            (Date) key,
+                            (Boolean) value
+                        );
+                    }
                 }
                 else
                 {
-                    this.importantReminders =
-                        new Hashtable<Date, Boolean>();
+                    // Update: Reject invalid important data instead of silently losing it.
+                    throw new IOException("Invalid important status data.");
                 }
             }
             catch (java.io.EOFException e)
             {
                 // Support old files that contain reminders only
-                this.importantReminders =
+                loadedImportant =
                     new Hashtable<Date, Boolean>();
             }
-
-            this.fileName = inputFile.getName();
-
-            setChanged();
-            notifyObservers(fileName);
-
-            return true;
         }
+
+        // Update: Replace the current data after successful reading.
+        this.calendar =
+            new Hashtable<Date, String>(loadedCalendar);
+
+        this.importantReminders =
+            new Hashtable<Date, Boolean>(loadedImportant);
+
+        // Update: Remove important statuses for nonexistent reminders.
+        importantReminders.keySet().retainAll(calendar.keySet());
+
+        // Update: Preserve the full path of the imported file.
+        this.fileName = inputFile.getAbsolutePath();
+
+        // Observer Pattern: Notify the View after importing reminders.
+        setChanged();
+        notifyObservers(fileName);
+
+        return true;
     }
 }

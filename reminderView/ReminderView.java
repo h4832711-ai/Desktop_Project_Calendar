@@ -13,6 +13,13 @@ import java.util.Hashtable;
 import java.util.Observable;
 import java.util.Observer;
 
+// Update: Used to sort reminders chronologically.
+import java.util.Collections;
+
+// Update: Required for selecting import files in the View.
+import java.io.File;
+import javax.swing.JFileChooser;
+
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
@@ -30,6 +37,8 @@ import date.Date;
 import reminderAPI.IReminderModel;
 import reminderAPI.IReminderView;
 
+// Observer Pattern - Student 2
+// The View receives notifications when the Model changes.
 public class ReminderView extends JFrame implements IReminderView, Observer
 {
     private static final long serialVersionUID = 2526677148315437465L;
@@ -150,6 +159,7 @@ public class ReminderView extends JFrame implements IReminderView, Observer
         yearLabel.setFont(
             new Font("Comic Sans MS", Font.BOLD, 16)
         );
+
         yearLabel.setToolTipText(
             "Select year from the dropdown list"
         );
@@ -160,6 +170,7 @@ public class ReminderView extends JFrame implements IReminderView, Observer
         monthLabel.setFont(
             new Font("Comic Sans MS", Font.BOLD, 16)
         );
+
         monthLabel.setToolTipText(
             "Select month from the dropdown list"
         );
@@ -170,6 +181,7 @@ public class ReminderView extends JFrame implements IReminderView, Observer
         dayLabel.setFont(
             new Font("Comic Sans MS", Font.BOLD, 16)
         );
+
         dayLabel.setToolTipText(
             "Select day from the dropdown list"
         );
@@ -195,6 +207,7 @@ public class ReminderView extends JFrame implements IReminderView, Observer
         yearComboBox.setBackground(
             new Color(205, 175, 149)
         );
+
         yearComboBox.setFont(
             new Font("Comic Sans MS", Font.PLAIN, 14)
         );
@@ -203,6 +216,7 @@ public class ReminderView extends JFrame implements IReminderView, Observer
         monthComboBox.setBackground(
             new Color(222, 184, 135)
         );
+
         monthComboBox.setFont(
             new Font("Comic Sans MS", Font.PLAIN, 14)
         );
@@ -211,6 +225,7 @@ public class ReminderView extends JFrame implements IReminderView, Observer
         dayComboBox.setBackground(
             new Color(245, 222, 179)
         );
+
         dayComboBox.setFont(
             new Font("Comic Sans MS", Font.PLAIN, 14)
         );
@@ -242,9 +257,11 @@ public class ReminderView extends JFrame implements IReminderView, Observer
         selectTextButton.setBackground(
             new Color(255, 215, 0)
         );
+
         selectTextButton.setFont(
             new Font("Comic Sans MS", Font.BOLD, 18)
         );
+
         selectTextButton.setToolTipText(
             "Get text saved for current selected date"
         );
@@ -267,6 +284,7 @@ public class ReminderView extends JFrame implements IReminderView, Observer
         reminderText.setBackground(
             new Color(255, 255, 225)
         );
+
         reminderText.setFont(
             new Font("Comic Sans MS", Font.PLAIN, 20)
         );
@@ -286,6 +304,7 @@ public class ReminderView extends JFrame implements IReminderView, Observer
         fileNameLabel.setFont(
             new Font("David", Font.BOLD, 20)
         );
+
         fileNameLabel.setToolTipText(
             "Name of file to be saved on disk"
         );
@@ -307,6 +326,7 @@ public class ReminderView extends JFrame implements IReminderView, Observer
         saveButton.setToolTipText(
             "Download calendar data to file in serialized format"
         );
+
         controllsPanel.add(saveButton);
 
         importIcon = new ImageIcon(
@@ -317,6 +337,7 @@ public class ReminderView extends JFrame implements IReminderView, Observer
         importButton.setToolTipText(
             "Import calendar data from serialized file"
         );
+
         controllsPanel.add(importButton);
 
         clearTextIcon = new ImageIcon(
@@ -331,6 +352,7 @@ public class ReminderView extends JFrame implements IReminderView, Observer
         clearTextButton.setToolTipText(
             "Clear text for current date"
         );
+
         controllsPanel.add(clearTextButton);
 
         // Delete button - Student 1
@@ -338,19 +360,23 @@ public class ReminderView extends JFrame implements IReminderView, Observer
         deleteButton.setToolTipText(
             "Delete reminder for selected date"
         );
+
         controllsPanel.add(deleteButton);
 
         // Important button - Student 3
-        importantButton = new JButton("Important");
+        // Update: Display the current important status through the button text.
+        importantButton = new JButton("Mark Important");
         importantButton.setToolTipText(
             "Mark or unmark reminder as important"
         );
+
         controllsPanel.add(importantButton);
 
         exportButton = new JButton("Export TXT");
         exportButton.setToolTipText(
             "Export reminders to a TXT file"
         );
+
         controllsPanel.add(exportButton);
 
         // FR-03: Search Reminders - Student 2
@@ -375,6 +401,7 @@ public class ReminderView extends JFrame implements IReminderView, Observer
         viewAllButton.setToolTipText(
             "Display all saved reminders"
         );
+
         controllsPanel.add(viewAllButton);
 
         eastPanel.add(controllsPanel);
@@ -422,7 +449,10 @@ public class ReminderView extends JFrame implements IReminderView, Observer
 
         // Observer Pattern - Student 2
         // Display the current reminder count when the GUI starts.
-        setReminderCount(model.getReminderCount());
+        // Update: The Controller initializes the count before initGui.
+
+        // Update: Initialize the Important button status.
+        refreshImportantStatus();
 
         setVisible(true);
     }
@@ -568,6 +598,9 @@ public class ReminderView extends JFrame implements IReminderView, Observer
     public void setReminderInputText(String newText)
     {
         reminderText.setText(newText);
+
+        // Update: Refresh important status when the selected reminder changes.
+        refreshImportantStatus();
     }
 
     @Override
@@ -579,12 +612,21 @@ public class ReminderView extends JFrame implements IReminderView, Observer
     @Override
     public void setDayList(ArrayList<Integer> days)
     {
+        // Update: Remember the selected day before changing the month or year (G).
+        Integer previous = (Integer) dayComboBox.getSelectedItem();
         dayComboBox.removeAllItems();
 
         for (int day : days)
         {
             dayComboBox.addItem(day);
         }
+
+        // Update: Preserve the day, or use the last valid day of the new month (G).
+        if (previous != null && !days.isEmpty())
+            dayComboBox.setSelectedItem(Math.min(previous, days.get(days.size() - 1)));
+
+        // Update: Refresh important status after updating valid days.
+        refreshImportantStatus();
     }
 
     @Override
@@ -594,7 +636,11 @@ public class ReminderView extends JFrame implements IReminderView, Observer
         monthComboBox.setSelectedIndex(
             date.getMonth() - 1
         );
+
         dayComboBox.setSelectedItem(date.getDay());
+
+        // Update: Refresh important status after selecting a date.
+        refreshImportantStatus();
     }
 
     @Override
@@ -613,6 +659,7 @@ public class ReminderView extends JFrame implements IReminderView, Observer
     }
 
     // Reminder count display - Student 1
+    @Override
     public void setReminderCount(int count)
     {
         reminderCountLabel.setText(
@@ -622,10 +669,14 @@ public class ReminderView extends JFrame implements IReminderView, Observer
 
     // Observer Pattern - Student 2
     // Refreshes the reminder count when the Model changes.
+    // Update: Also refreshes the selected reminder's important status.
     @Override
     public void update(Observable observable, Object changedObject)
     {
         setReminderCount(model.getReminderCount());
+
+        // Update: Refresh the Important button automatically.
+        refreshImportantStatus();
 
         if (changedObject != null)
         {
@@ -638,6 +689,7 @@ public class ReminderView extends JFrame implements IReminderView, Observer
 
     // FR-03: Search Reminders - Student 2
     // Displays matching reminders in a scrollable dialog.
+    // Update: Sorts search results by date and displays important status.
     @Override
     public void showSearchResults(Hashtable<Date, String> results)
     {
@@ -649,17 +701,27 @@ public class ReminderView extends JFrame implements IReminderView, Observer
                 "Search Results",
                 JOptionPane.INFORMATION_MESSAGE
             );
+
             return;
         }
 
         StringBuilder output = new StringBuilder();
 
-        for (Date date : results.keySet())
+        // Update: Sort matching reminders chronologically.
+        ArrayList<Date> sortedDates =
+            new ArrayList<>(results.keySet());
+
+        Collections.sort(sortedDates);
+
+        for (Date date : sortedDates)
         {
             output.append("Date: ")
                   .append(date)
                   .append("\nReminder: ")
                   .append(results.get(date))
+                  // Update: Display the important status.
+                  .append("\nImportant: ")
+                  .append(model.isImportant(date) ? "Yes" : "No")
                   .append("\n----------------------\n");
         }
 
@@ -684,6 +746,7 @@ public class ReminderView extends JFrame implements IReminderView, Observer
     // FR-04: View All Reminders - Student 2
     // Displays every saved reminder in a scrollable dialog.
     // Shows a message when no reminders are available.
+    // Update: Sorts all reminders by date and displays important status.
     @Override
     public void showAllReminders(Hashtable<Date, String> reminders)
     {
@@ -695,17 +758,27 @@ public class ReminderView extends JFrame implements IReminderView, Observer
                 "All Reminders",
                 JOptionPane.INFORMATION_MESSAGE
             );
+
             return;
         }
 
         StringBuilder output = new StringBuilder();
 
-        for (Date date : reminders.keySet())
+        // Update: Sort all reminders chronologically.
+        ArrayList<Date> sortedDates =
+            new ArrayList<>(reminders.keySet());
+
+        Collections.sort(sortedDates);
+
+        for (Date date : sortedDates)
         {
             output.append("Date: ")
                   .append(date)
                   .append("\nReminder: ")
                   .append(reminders.get(date))
+                  // Update: Display the important status.
+                  .append("\nImportant: ")
+                  .append(model.isImportant(date) ? "Yes" : "No")
                   .append("\n----------------------\n");
         }
 
@@ -725,6 +798,63 @@ public class ReminderView extends JFrame implements IReminderView, Observer
             "All Reminders",
             JOptionPane.INFORMATION_MESSAGE
         );
+    }
+
+    // Update: Refresh the Important button based on the selected date.
+    private void refreshImportantStatus()
+    {
+        if (dayComboBox.getSelectedItem() == null ||
+            monthComboBox.getSelectedItem() == null ||
+            yearComboBox.getSelectedItem() == null)
+        {
+            importantButton.setEnabled(false);
+            importantButton.setText("Mark Important");
+            return;
+        }
+
+        try
+        {
+            Date selectedDate = getInputDate();
+
+            boolean hasReminder =
+                model.getReminder(selectedDate) != null;
+
+            boolean important =
+                hasReminder && model.isImportant(selectedDate);
+
+            importantButton.setEnabled(hasReminder);
+
+            importantButton.setText(
+                important ? "Unmark Important" : "Mark Important"
+            );
+        }
+        catch (IllegalArgumentException |
+               java.time.DateTimeException e)
+        {
+            // Update: Handle temporarily invalid date selections.
+            importantButton.setEnabled(false);
+            importantButton.setText("Mark Important");
+        }
+    }
+
+    // Update: Move file selection to the View
+    // to maintain strict MVC separation.
+    @Override
+    public File chooseImportFile()
+    {
+        JFileChooser fileChooser = new JFileChooser();
+
+        fileChooser.setFileSelectionMode(
+            JFileChooser.FILES_ONLY
+        );
+
+        if (fileChooser.showOpenDialog(this)
+                == JFileChooser.APPROVE_OPTION)
+        {
+            return fileChooser.getSelectedFile();
+        }
+
+        return null;
     }
 
     // Display error message

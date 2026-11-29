@@ -1,7 +1,7 @@
-
 package reminderAPI;
 
 import date.Date;
+import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Hashtable;
@@ -44,7 +44,10 @@ public interface IReminderModel
 
     // I/O Interface
     public void WriteCalendarToDatabase() throws IOException;
-    public boolean readCalendarFromDatabase()
+
+    // Update: Receive the selected file from the Controller
+    // instead of opening a file chooser inside the Model.
+    public boolean readCalendarFromDatabase(File inputFile)
             throws IOException, ClassNotFoundException;
 
     public void exportRemindersToTXT() throws IOException;
