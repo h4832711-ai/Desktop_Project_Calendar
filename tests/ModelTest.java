@@ -4,7 +4,7 @@ import reminderModel.ReminderModel;
 import java.nio.file.*;
 import java.util.Hashtable;
 
-// Update: Model integration tests contributed by G.
+// Update: Model integration tests 
 // Run in a separate JVM and an empty working directory.
 public class ModelTest {
     private static void check(boolean ok, String message) {
